@@ -754,7 +754,6 @@ function burstLoudAlarm(){
   const t = c.currentTime + 0.01;
   const bus = createLoudBus(c, 2.6); // Yüksek çıkış kazancı
 
-  // 2 tur acil uyarı sireni (yükselen + alçalan çift dalga)
   for(let k = 0; k < 2; k++){
     const st = t + k * 0.48;
     const osc1 = c.createOscillator();
@@ -785,7 +784,6 @@ function burstLoudAlarm(){
     osc2.start(st); osc2.stop(st + 0.46);
   }
 
-  // Sonunda güçlü ikili zil vurusu
   [1046.5, 1567.98].forEach((freq, idx) => {
     const bt = t + 0.98 + idx * 0.16;
     [[1, 1], [2.76, 0.5], [5.4, 0.25]].forEach(([m, ratio]) => {
@@ -813,7 +811,6 @@ function startLoudAlarm(info){
   if(S.sound === false) return;
   stopLoudAlarm();
   burstLoudAlarm();
-  // Her 1.45 saniyede bir 12 saniye boyunca gür çalmaya devam eder (kapatılana veya süre dolana dek)
   alarmLoopTimer = setInterval(() => {
     if(S.sound === false){ stopLoudAlarm(); return; }
     burstLoudAlarm();
@@ -834,7 +831,6 @@ function hideAlarmBanner(){
   $('#alarmBanner')?.classList.remove('show');
 }
 
-/* AL: yükselen iki nota, SAT: alçalan iki nota */
 function playSignal(sig){
   if(!S.sound || !audioCtx()) return;
   const t = actx.currentTime + .02;
@@ -947,7 +943,6 @@ function computeSyn(){
     prices[s] = {last, open: d.open * f * t.open, high: Math.max(last, d.high * f * t.last), low: Math.min(last, d.low * f * t.last)};
   });
 }
-/* Binance 3 saatlik mum vermiyor: 1 saatlik mumlar UTC 00:00'dan itibaren üçerli birleştirilir */
 function merge3h(k){
   const step = 3 * 3600e3, out = [];
   k.forEach(x => {
@@ -955,7 +950,7 @@ function merge3h(k){
     if(c && c[0] === t){ c[2] = Math.max(c[2], +x[2]); c[3] = Math.min(c[3], +x[3]); c[4] = +x[4]; }
     else out.push([t, +x[1], +x[2], +x[3], +x[4], 0, t + step - 1]);
   });
-  if(k.length && out.length && k[0][0] !== out[0][0]) out.shift();   // baştaki eksik mum
+  if(k.length && out.length && k[0][0] !== out[0][0]) out.shift();
   return out;
 }
 async function getKlines(sym, tf){
@@ -1724,7 +1719,6 @@ $('#setForm').addEventListener('submit', () => { S.mainCur = $('#mainCur').value
 
 /* ====================== Bakiye yatır / çek ====================== */
 let cashThenTx = false, cashEditId = null;
-/* düzenlenen hareket hariç kullanılabilir nakit */
 function cashAvail(cur){
   const m = S.cash.find(x => x.id === cashEditId);
   return cashOf(cur) - (m && m.cur === cur ? (m.type === 'wd' ? -m.amount : m.amount) : 0);
@@ -1817,7 +1811,7 @@ function importCsvText(text){
     S.txs.push(rec); added++;
   });
   syncPairsFromTxs(); save(); render(); restartFeeds();
-pullAlarmsFromCloud();
+  pullAlarmsFromCloud();
   toast(`${added} işlem eklendi` + (skipped ? `, ${skipped} satır atlandı` : ''));
 }
 function syncPairsFromTxs(){
@@ -1973,8 +1967,6 @@ const LQ_COINS = ['BTC','ETH','SOL','BNB','XRP'];
 const LQ = {coin: 'BTC', map: {}, events: [], ws: null, open: false, busy: false};
 const lqUsd = v => v >= 1e9 ? nf(v / 1e9, 2, 2) + ' Mr $' : v >= 1e6 ? nf(v / 1e6, 2, 2) + ' Mn $' : nf(v / 1e3, 1, 1) + ' bin $';
 
-/* Tahmin: açık pozisyonun arttığı saatlerde açılan işlemler, varsayılan kaldıraçlarla dağıtılır.
-   Fiyatın sonradan ulaştığı seviyeler listeden düşer. */
 function lqEstimate(kl, oi){
   const levs = [[10,.35],[25,.30],[50,.20],[100,.15]], mmr = .004;
   const oiAt = new Map(oi.map(o => [Math.floor(o.timestamp / 3600000), +o.sumOpenInterestValue]));
@@ -2024,7 +2016,6 @@ function lqConnect(){
       const coin = LQ_COINS.find(c => o.s === c + 'USDT');
       if(!coin) return;
       const price = +o.ap || +o.p, usd = price * +o.q;
-      /* SELL emri = long pozisyon likide oldu */
       LQ.events.unshift({coin, long: o.S === 'SELL', price, usd, t: o.T});
       const dayAgo = Date.now() - 86400000;
       LQ.events = LQ.events.filter(x => x.t > dayAgo).slice(0, 5000);
@@ -2071,7 +2062,6 @@ document.addEventListener('click', e => {
 });
 setInterval(() => { if(S.tab === 'liq' && !document.hidden) lqLoad(); }, 60000);
 lqConnect();
-
 
 /* ====================== Cloudflare Arka Plan Alarm Senkronizasyonu ====================== */
 const CLOUD_ALARM_URL = 'https://trend-alarm-worker.cpostakutusu.workers.dev';
@@ -2140,7 +2130,8 @@ applyTheme();
 syncPairsFromTxs();
 render();
 restartFeeds();
-let spotBusy = false, futBusy = false;   // önceki istek bitmeden yenisi gönderilmez
+pullAlarmsFromCloud();
+let spotBusy = false, futBusy = false;
 setInterval(() => {
   const pl = feedPlan();
   if(pl.spot.length && !spotBusy){ spotBusy = true; pollSpot().finally(() => { spotBusy = false; }); }
